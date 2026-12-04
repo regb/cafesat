@@ -80,9 +80,14 @@ class Solver(nbVars: Int)(implicit context: Context) {
   private var conflict: Clause = null
   private var assumptions: Array[Int] = null
 
-  private val conflictAnalysisStopWatch = StopWatch("backtrack.conflictanalysis")
-  private val find1UIPStopWatch = StopWatch("backtrack.conflictanalysis.find1uip")
-  private val clauseMinimizationStopWatch = StopWatch("backtrack.conflictanalysis.clauseminimization")
+  private val stopWatches = new StopWatches
+  private val topLevelStopWatch = stopWatches("toplevelloop")
+  private val deduceStopWatch = topLevelStopWatch.nested("deduce")
+  private val decideStopWatch = topLevelStopWatch.nested("decide")
+  private val backtrackStopWatch = topLevelStopWatch.nested("backtrack")
+  private val conflictAnalysisStopWatch = backtrackStopWatch.nested("conflictanalysis")
+  private val find1UIPStopWatch = conflictAnalysisStopWatch.nested("find1uip")
+  private val clauseMinimizationStopWatch = conflictAnalysisStopWatch.nested("clauseminimization")
 
   def resetSolver(): Unit = {
     nbConflicts = 0
@@ -152,11 +157,6 @@ class Solver(nbVars: Int)(implicit context: Context) {
   }
   
   private def search(): Results.Result = {
-    val topLevelStopWatch = StopWatch("toplevelloop")
-    val deduceStopWatch = StopWatch("deduce")
-    val decideStopWatch = StopWatch("decide")
-    val backtrackStopWatch = StopWatch("backtrack")
-
     topLevelStopWatch.time {
 
       deduceStopWatch.time {
@@ -210,13 +210,7 @@ class Solver(nbVars: Int)(implicit context: Context) {
       println("Active Literals: " + (nbLearntLiteralTotal - nbRemovedLiteral) + "(" + (nbLearntClauseTotal - nbRemovedClauses) + ") --- " + (nbLearntLiteralTotal - nbRemovedLiteral).toDouble/(nbLearntClauseTotal-nbRemovedClauses).toDouble + " per clause")
 
       println("Time spend in:\n")
-      println("  toplevelloop:         " + topLevelStopWatch.seconds + " sec")
-      println("    decide:             " + decideStopWatch.seconds + " sec")
-      println("    deduce:             " + deduceStopWatch.seconds + " sec")
-      println("    backtrack:          " + backtrackStopWatch.seconds + " sec")
-      println("      conflictanalysis: " + conflictAnalysisStopWatch.seconds + " sec")
-      println("        clausemin:      " + clauseMinimizationStopWatch.seconds + " sec")
-      println("        find1uip:       " + find1UIPStopWatch.seconds + " sec")
+      stopWatches.report.foreach(line => println("  " + line))
     }
 
     logger.info("Search finished, status: " + status)
