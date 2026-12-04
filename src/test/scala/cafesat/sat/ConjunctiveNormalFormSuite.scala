@@ -97,4 +97,12 @@ class ConjunctiveNormalFormSuite extends AnyFunSuite {
     assert(result === Unsatisfiable)
   }
 
+  test("converting a formula twice produces the same clauses in the same order") {
+    for (f <- formulas) {
+      val (cnf1, _, _) = ConjunctiveNormalForm(f)
+      val (cnf2, _, _) = ConjunctiveNormalForm(f)
+      assert(cnf1.toList.map(_.toList) === cnf2.toList.map(_.toList), s"formula: $f")
+    }
+  }
+
 }
