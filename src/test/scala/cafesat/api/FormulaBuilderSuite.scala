@@ -141,4 +141,18 @@ class FormulaBuilderSuite extends AnyFunSuite {
 
   }
 
+  test("New builders produce the same names in the same order") {
+    def names(builder: FormulaBuilder): List[String] =
+      List(builder.propVar(), builder.propVar("q"), builder.propVar()).map(_.toString)
+
+    assert(names(new FormulaBuilder) === names(new FormulaBuilder))
+  }
+
+  test("Variables of different builders with the same name are different") {
+    val variable = (new FormulaBuilder).propVar()
+    val other = (new FormulaBuilder).propVar()
+    assert(variable.toString === other.toString)
+    assert(solveForSatisfiability(variable && !other) !== None)
+  }
+
 }
