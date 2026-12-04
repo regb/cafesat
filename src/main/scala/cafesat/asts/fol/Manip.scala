@@ -176,59 +176,6 @@ object Manip {
 
     cleanTrueFalseCNF(mapPostorder(basicForm(formula), inductiveStep, t => t))
   }
-  //this transformation generate a much smaller formula, but the formula is only equisatisfiable to the original one
-  def conjunctiveNormalFormEquisat(formula: Formula): Formula = {
-    import scala.collection.mutable.HashMap
-    import scala.collection.mutable.ListBuffer
-
-    val representations = new HashMap[Formula, PredicateApplication]
-    val constraints = new ListBuffer[Formula]
-
-    //for each subformula, create a new representation and add the constraints while returning the representation
-    def inductionStep(subForm: Formula): Formula = subForm match {
-      case Not(f) => {
-        val repr = freshPropositionalVariable("P")
-        constraints += Or(Not(repr), Not(f))
-        constraints += Or(repr, f)
-        repr
-      }
-      case And(fs) => {
-        val repr = freshPropositionalVariable("P")
-        for(f <- fs)
-          constraints += Or(Not(repr), f)
-        constraints += Or(repr :: fs.map(Not(_)))
-        repr
-      }
-      case Or(fs) => {
-        val repr = freshPropositionalVariable("P")
-        constraints += Or(Not(repr) :: fs)
-        for(f <- fs)
-          constraints += Or(repr, Not(f))
-        repr
-      }
-      case Implies(f1, f2) => {
-        val repr = freshPropositionalVariable("P")
-        constraints += Or(Not(repr), Not(f1), f2)
-        constraints += Or(repr, f1)
-        constraints += Or(repr, Not(f2))
-        repr
-      }
-      case Iff(f1, f2) => {
-        val repr = freshPropositionalVariable("P")
-        constraints += Or(Not(repr), Not(f1), f2)
-        constraints += Or(Not(repr), f1, Not(f2))
-        constraints += Or(repr, Not(f1), Not(f2))
-        constraints += Or(repr, f1, f2)
-        repr
-      }
-      case _ => subForm
-    }
-
-    val repr = mapPostorder(formula, inductionStep, (t: Term) => t)
-    constraints += repr
-     
-    cleanTrueFalseCNF(And(constraints.toList))
-  }
 
   private def cleanTrueFalseCNF(and: Formula): Formula = {
     // and is guaranteed to be And by the caller.
@@ -470,7 +417,7 @@ object Manip {
 
     val skolemForm = skolemNormalForm(formula)
     val body = dropQuant(skolemForm)
-    val cnf = conjunctiveNormalForm(body) //This should be ok to use the equisat version without exponential blowup
+    val cnf = conjunctiveNormalForm(body)
     cnf
   }
 
