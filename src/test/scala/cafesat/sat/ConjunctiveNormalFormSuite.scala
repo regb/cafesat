@@ -97,6 +97,40 @@ class ConjunctiveNormalFormSuite extends AnyFunSuite {
     assert(result === Unsatisfiable)
   }
 
+  private def literalsOf(varToId: Map[Formula, Int], literals: Formula*): Set[Literal] =
+    literals.map {
+      case Not(v) => new Literal(varToId(v), false)
+      case v => new Literal(varToId(v), true)
+    }.toSet
+
+  test("conjunction of clauses is converted to the same clauses without new variables") {
+    val (cnf, nbVars, varToId) = ConjunctiveNormalForm(And(Or(a, b, c), Or(a, Not(b)), Or(Not(b), Not(c)), c))
+    assert(nbVars === 3)
+    assert(cnf === Set(
+      literalsOf(varToId, a, b, c), literalsOf(varToId, a, Not(b)), literalsOf(varToId, Not(b), Not(c)), literalsOf(varToId, c)
+    ))
+  }
+
+  test("implications and negated conjunctions of literals are converted to clauses without new variables") {
+    val (cnf, nbVars, varToId) = ConjunctiveNormalForm(And(Implies(a, Not(b)), Not(And(b, c)), Not(Or(a, Not(c)))))
+    assert(nbVars === 3)
+    assert(cnf === Set(
+      literalsOf(varToId, Not(a), Not(b)), literalsOf(varToId, Not(b), Not(c)), literalsOf(varToId, Not(a)), literalsOf(varToId, c)
+    ))
+  }
+
+  test("negation of a subformula does not add a variable") {
+    val (_, nbVarsPlain, _) = ConjunctiveNormalForm(Or(And(a, b), c))
+    val (_, nbVarsNegated, _) = ConjunctiveNormalForm(Or(Not(And(a, b)), Not(c)))
+    assert(nbVarsNegated === nbVarsPlain)
+  }
+
+  test("compound subformula of a clause gets one variable however often it occurs") {
+    val (_, nbVars1, _) = ConjunctiveNormalForm(Or(And(a, b), c))
+    val (_, nbVars3, _) = ConjunctiveNormalForm(And(Or(And(a, b), c), Or(And(a, b), Not(c)), Or(Not(And(a, b)), c)))
+    assert(nbVars3 === nbVars1)
+  }
+
   test("converting a formula twice produces the same clauses in the same order") {
     for (f <- formulas) {
       val (cnf1, _, _) = ConjunctiveNormalForm(f)
