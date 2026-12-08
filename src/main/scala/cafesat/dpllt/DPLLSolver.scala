@@ -94,12 +94,15 @@ class DPLLSolver[T <: TheoryComponent](nbVars: Int, val theory: T)(implicit val 
 
   private var literals: Array[Literal] = new Array(2*nbVars)
 
-  private val conflictAnalysisStopWatch = StopWatch("backtrack.conflictanalysis")
-  private val find1UIPStopWatch = StopWatch("backtrack.conflictanalysis.find1uip")
-  private val clauseMinimizationStopWatch = StopWatch("backtrack.conflictanalysis.clauseminimization")
-  private val explanationStopwatch = StopWatch("explanation")
-  private val setTrueStopwatch = StopWatch("setTrue")
-  private val tBacktrackStopwatch = StopWatch("t-backtrack")
+  private val stopWatches = new StopWatches
+  private val topLevelStopWatch = stopWatches("toplevelloop")
+  private val deduceStopWatch = topLevelStopWatch.nested("deduce")
+  private val setTrueStopWatch = deduceStopWatch.nested("setTrue")
+  private val decideStopWatch = topLevelStopWatch.nested("decide")
+  private val backtrackStopWatch = topLevelStopWatch.nested("backtrack")
+  private val conflictAnalysisStopWatch = backtrackStopWatch.nested("conflictanalysis")
+  private val find1UIPStopWatch = conflictAnalysisStopWatch.nested("find1uip")
+  private val clauseMinimizationStopWatch = conflictAnalysisStopWatch.nested("clauseminimization")
 
   // Scala 3 compatible `uninitialized` to replace the '_' initializer in Scala 2.13.
   private def uninitialized[U]: U = null.asInstanceOf[U]
@@ -203,11 +206,6 @@ class DPLLSolver[T <: TheoryComponent](nbVars: Int, val theory: T)(implicit val 
   }
   
   private def search(): Results.Result = {
-    val topLevelStopWatch = StopWatch("toplevelloop")
-    val deduceStopWatch = StopWatch("deduce")
-    val decideStopWatch = StopWatch("decide")
-    val backtrackStopWatch = StopWatch("backtrack")
-
     topLevelStopWatch.time {
 
       deduceStopWatch.time {
@@ -264,16 +262,7 @@ class DPLLSolver[T <: TheoryComponent](nbVars: Int, val theory: T)(implicit val 
       println("Active Literals: " + (nbLearntLiteralTotal - nbRemovedLiteral) + " (" + (nbLearntClauseTotal - nbRemovedClauses) + ") --- " + (nbLearntLiteralTotal - nbRemovedLiteral).toDouble/(nbLearntClauseTotal-nbRemovedClauses).toDouble + " per clause")
 
       println("Time spend in:\n")
-      println("  toplevelloop:         " + topLevelStopWatch.seconds + " sec")
-      println("    decide:             " + decideStopWatch.seconds + " sec")
-      println("    deduce:             " + deduceStopWatch.seconds + " sec")
-      println("    backtrack:          " + backtrackStopWatch.seconds + " sec")
-      println("      conflictanalysis: " + conflictAnalysisStopWatch.seconds + " sec")
-      println("        clausemin:      " + clauseMinimizationStopWatch.seconds + " sec")
-      println("        find1uip:       " + find1UIPStopWatch.seconds + " sec")
-      println("  tSolver-setTrue:      " + setTrueStopwatch.seconds + " sec")
-      println("  tSolver-explain:      " + explanationStopwatch.seconds + " sec")
-      println("  tSolver-backtrack:    " + tBacktrackStopwatch.seconds + " sec")
+      stopWatches.report.foreach(line => println("  " + line))
     }
 
     logger.info("Search finished, status: " + status)
@@ -831,7 +820,7 @@ class DPLLSolver[T <: TheoryComponent](nbVars: Int, val theory: T)(implicit val 
       theoryHead += 1
       if(!theoryPropagated(lit >> 1)) {
         logger.debug("Theory setTrue: " + tLit)
-        val res = setTrueStopwatch.time{ tSolver.setTrue(tLit) }
+        val res = setTrueStopWatch.time{ tSolver.setTrue(tLit) }
         res match {
           case Left(tConsequences) => {
             tConsequences.foreach(l => {
