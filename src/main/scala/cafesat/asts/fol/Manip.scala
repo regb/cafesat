@@ -397,7 +397,7 @@ object Manip {
   def skolemNormalForm(formula: Formula): Formula = {
     def rec(formula: Formula, scope: List[Variable]): Formula = formula match {
       case Exists(v, rest) => {
-        val skolemFunction = freshFunctionSymbol("f", scope.map(_.sort), v.sort)
+        val skolemFunction = freshFunctionSymbol("f", scope.map(_.sort), v.sort)(v.scope)
         val skolemTerm = FunctionApplication(skolemFunction, scope)
         val freshRest = substitute(rest, v, skolemTerm)
         rec(freshRest, scope)

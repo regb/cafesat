@@ -3,6 +3,8 @@ package api
 
 import Formulas._
 
+import asts.core.NameScope
+import asts.core.NameScope.Implicits.global
 import asts.fol.Trees.{Or, And, freshPropositionalVariable}
 
 import scala.language.implicitConversions
@@ -61,5 +63,19 @@ object FormulaBuilder {
     * @return A fresh and unique propositional variable with a name starting with `prefix`
     */
   def propVar(prefix: String = "P"): PropVar = new PropVar(freshPropositionalVariable(prefix))
+
+}
+
+/** Creates propositional variables with names numbered from zero in a scope
+  * of the builder, so that building the same formula with a new builder
+  * produces the same names. Variables of different builders are different
+  * even when their names are equal.
+  */
+final class FormulaBuilder {
+
+  private val scope = new NameScope
+
+  /** Returns a new propositional variable with a name starting with `prefix`. */
+  def propVar(prefix: String = "P"): PropVar = new PropVar(freshPropositionalVariable(prefix)(scope))
 
 }
